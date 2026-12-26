@@ -5,7 +5,7 @@ on:
     types: [completed]
   push:
     branches: [main]
-    paths: [tests/update.py, .github/workflows/maj.yml]
+    paths: [tests/update.py, tests/stress.py, .github/workflows/maj.yml]
 permissions:
   contents: read
 jobs:
@@ -40,4 +40,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: python3 tests/update.py ${{ steps.v.outputs.old }} ${{ steps.v.outputs.new }}
+          script: |
+            python3 tests/stress.py
+            adb uninstall fr.trezium.mesheures
+            python3 tests/update.py ${{ steps.v.outputs.old }} ${{ steps.v.outputs.new }}
