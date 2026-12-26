@@ -7,7 +7,6 @@
 <meta name="theme-color" content="#0b4f5c">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b4f5c'/%3E%3Ccircle cx='32' cy='32' r='19' fill='%23fff'/%3E%3Cpath d='M32 20v13l8 5' stroke='%23d9431e' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
 <style>
 :root{color-scheme:light;--bg:#fff;--ink:#10282d;--soft:#52686c;--line:#d3dfe0;--field:#eef5f5;--link:#0b4f5c;--bad:#b02c0c;--pet:#0b4f5c;--cor:#c93a17}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0c1a1d;--ink:#eef5f5;--soft:#a9bdc0;--line:#2b4146;--field:#17292d;--link:#8fd3df;--bad:#ff9c80}}
@@ -95,7 +94,10 @@ dialog{width:min(560px,100%);max-height:94%;margin:auto auto 0;border:0;border-r
 <div id="etot" role="status"></div><div class="two"><button class="line" id="eno">Fermer</button><button class="line full" id="eok">Enregistrer</button></div></dialog>
 
 <script>{
-const native=window.Android||null,WEB='__WEB__',errs=[];
+const native=window.Android||null;
+// Pas de police a telecharger dans l'APK : Android fermerait l'appli au redemarrage des services Google.
+if(!native){const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap';document.head.append(l)}
+const WEB='__WEB__',errs=[];
 addEventListener('error',e=>{errs.push((e.message||'erreur')+' ('+(e.lineno||0)+':'+(e.colno||0)+')');errs.splice(0,errs.length-5)});addEventListener('unhandledrejection',e=>{errs.push(String(e.reason?.message||e.reason));errs.splice(0,errs.length-5)});
 const $=i=>document.getElementById(i),p2=n=>String(n).padStart(2,'0');
 const M='Janvier Février Mars Avril Mai Juin Juillet Août Septembre Octobre Novembre Décembre'.split(' '),J=['dim.','lun.','mar.','mer.','jeu.','ven.','sam.'];
