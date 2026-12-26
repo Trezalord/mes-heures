@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Mes heures</title>
+<meta name="claude:search" content="Pointeuse personnelle en français pour téléphone. On touche J'arrive ou Je pars, l'appli calcule les heures du jour, de la semaine et du mois, puis les compare avec la fiche de paie et sort le mois en fichier Excel. Grands boutons, bandeau bleu pétrole qui devient corail pendant le travail. Autres noms : pointage, badgeuse, feuille d'heures, suivi du temps de travail.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Mes heures">
+<meta name="theme-color" content="#0b4f5c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b4f5c'/%3E%3Ccircle cx='32' cy='32' r='19' fill='%23fff'/%3E%3Cpath d='M32 20v13l8 5' stroke='%23d9431e' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#10282d;--soft:#52686c;--line:#d3dfe0;--field:#eef5f5;--link:#0b4f5c;--bad:#b02c0c;--pet:#0b4f5c;--cor:#c93a17}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0c1a1d;--ink:#eef5f5;--soft:#a9bdc0;--line:#2b4146;--field:#17292d;--link:#8fd3df;--bad:#ff9c80}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0c1a1d;--ink:#eef5f5;--soft:#a9bdc0;--line:#2b4146;--field:#17292d;--link:#8fd3df;--bad:#ff9c80}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid #f2a48e;outline-offset:2px}
+main{max-width:620px;margin:auto;padding:0 16px 110px}
+h1,h2{line-height:1.1;margin:0}h2{font-size:21px}
+.line{min-height:48px;padding:8px 18px;border:2px solid var(--link);border-radius:12px;background:none;color:var(--link);font-weight:700}
+.full{background:var(--pet);border-color:var(--pet);color:#fff}
+input,select{width:100%;min-height:48px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--field)}
+label{display:block;font-weight:700}.hint{color:var(--soft);font-size:15px;margin:4px 0 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#top{background:var(--pet);color:#fff;transition:background .3s}#top.on{background:var(--cor)}
+#top>div{max-width:620px;margin:auto;padding:26px 16px 28px}
+#date{font-size:18px}#state{font-size:36px;margin:4px 0 20px}
+#punch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#punch button{min-height:132px;border:0;border-radius:20px;background:#fff;color:var(--pet);font-size:25px;font-weight:700;box-shadow:0 5px 0 #0004}
+#punch button:active{transform:translateY(4px);box-shadow:none}#go{color:var(--cor)!important}
+#punch button:disabled{background:#fff2;color:#fffc!important;box-shadow:none;cursor:default}
+#bar{position:relative;height:18px;border-radius:9px;background:#fff3;margin-top:24px;overflow:hidden}#bar i{position:absolute;top:0;bottom:0;background:#fff}
+#scale{display:flex;justify-content:space-between;font-size:14px;margin-top:4px}
+#maj{background:var(--field);border-bottom:1px solid var(--line)}#maj>div{max-width:620px;margin:auto;padding:10px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between}
+#msg{background:var(--field);border-bottom:1px solid var(--line)}#msg div{max-width:620px;margin:auto;padding:12px 16px}
+</style>
+<div id="msg" role="status" hidden><div></div></div>
+<div id="maj" hidden><div><span>Une mise à jour est disponible.</span><button class="line full" id="majgo">Installer</button></div></div>
+<section id="v-jour">
+<div id="top"><div><div id="date">&nbsp;</div><h1 id="state">Chargement…</h1>
+<div id="punch"><button id="in" disabled>J'arrive</button><button id="go" disabled>Je pars</button></div>
+<div id="bar" aria-hidden="true"></div><div id="scale" aria-hidden="true"><span>0 h</span><span>6 h</span><span>12 h</span><span>18 h</span><span>24 h</span></div></div></div>
+<main>
+<style>.tot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0;padding:20px 0;border-bottom:1px solid var(--line)}.tot dt{color:var(--soft);font-size:15px}.tot dd{margin:0;font-size:25px;font-weight:700}
+#slots{list-style:none;padding:0;margin:16px 0;font-size:19px}#slots li{display:flex;justify-content:space-between;padding:8px 0}</style>
+<dl class="tot"><div><dt>Aujourd'hui</dt><dd id="t-j">–</dd></div><div><dt>Cette semaine</dt><dd id="t-s">–</dd></div><div><dt>Ce mois</dt><dd id="t-m">–</dd></div></dl>
+<ul id="slots"></ul><button class="line" id="fix">Corriger ma journée</button>
+</main></section>
+
+<section id="v-mois" hidden><main>
+<style>
+#nav{display:grid;grid-template-columns:52px 1fr 52px;align-items:center;text-align:center;padding:18px 0 8px}#nav button{height:52px;padding:0;font-size:26px}#nav h1{font-size:28px}
+#big{font-size:46px;font-weight:700;line-height:1.1;text-align:center;margin:8px 0 18px}#big small{display:block;font-size:16px;font-weight:400;color:var(--soft)}
+#paie{background:var(--field);border-radius:16px;padding:16px;margin-bottom:18px}#paie input{background:var(--bg);margin-top:6px}
+#res{font-size:22px;font-weight:700;margin:12px 0 0}#res.bad{color:var(--bad)}
+#days button{display:grid;grid-template-columns:76px 1fr auto;gap:8px;width:100%;min-height:48px;align-items:center;text-align:start;background:none;border:0;border-top:1px solid var(--line);padding:8px 0}
+#days b.t{text-align:end}#days .we{color:var(--soft)}#days .now span:first-child{color:var(--cor);font-weight:700}#days small{display:block;color:var(--soft);font-size:14px}
+#days p{margin:0;padding:8px 10px;background:var(--field);display:flex;justify-content:space-between;font-size:15px}.warn{color:var(--bad)}
+</style>
+<div id="nav"><button class="line" id="prev" aria-label="Mois précédent">‹</button><h1 id="mname"></h1><button class="line" id="next" aria-label="Mois suivant">›</button></div>
+<div id="big"></div>
+<div id="paie"><label for="pay">Heures payées sur la fiche de paie</label><input id="pay" inputmode="decimal" autocomplete="off" placeholder="Exemple : 151,67">
+<p class="hint">Le total, heures en plus comprises.</p><p id="res" role="status"></p><p class="hint" id="why"></p></div>
+<button class="line full" id="xls" style="width:100%;margin-bottom:10px">Sortir le mois en Excel</button><button class="line" id="send" style="width:100%;margin-bottom:22px">Envoyer le mois en texte</button>
+<h2 style="margin-bottom:10px">Touche un jour pour le corriger</h2><div id="days"></div>
+</main></section>
+
+<section id="v-reg" hidden><main>
+<style>#v-reg h1{font-size:32px;padding:26px 0 8px}#v-reg .f{padding:16px 0;border-bottom:1px solid var(--line)}#v-reg .f>*+*{margin-top:8px}</style>
+<h1>Réglages</h1>
+<div class="f" id="off"><h2>Sans réseau</h2><p class="hint" id="offt" role="status">Préparation en cours. Garde le réseau encore un instant.</p></div>
+<div class="f"><label for="name">Prénom et nom</label><input id="name" autocomplete="name" maxlength="80"><p class="hint">Facultatif. Il apparaît en haut du fichier Excel.</p></div>
+<div class="f"><label for="mode">Comment es-tu payée ?</label><select id="mode"><option value="fixe">Même nombre d'heures chaque mois</option><option value="reel">Heures réellement faites</option></select><p class="hint">En CDI, c'est le plus souvent le même nombre d'heures chaque mois.</p></div>
+<div class="f" id="fw"><label for="week">Heures par semaine au contrat</label><input id="week" inputmode="decimal" autocomplete="off" placeholder="Exemple : 35 ou 24,5"><p class="hint" id="mh"></p></div>
+<div class="f" id="save"><h2>Sauvegarde</h2><p class="hint">Les heures restent sur ce téléphone. Fais une sauvegarde chaque mois, pour ne rien perdre si le téléphone casse ou change.</p><button class="line" id="exp">Enregistrer une sauvegarde</button> <button class="line" id="imp">Reprendre une sauvegarde</button><input type="file" id="file" accept=".json,application/json" hidden></div>
+<div class="f"><h2>Un souci ?</h2><p class="hint">Le message contient la version de l'appli et les erreurs, jamais tes heures.</p><button class="line" id="bug">Signaler un souci</button><p class="hint" id="ver"></p></div>
+<div class="f"><h2>Bon à savoir</h2><p class="hint">Un écart est à vérifier avec l'employeur, ce n'est pas une preuve. Les heures en plus sont parfois payées le mois suivant, et une absence non payée réduit la paie.</p><p class="hint">Avec un nombre d'heures fixe, les heures en plus sont comptées par semaine, du lundi au dimanche, dans le mois où tombe le dimanche.</p></div>
+</main></section>
+
+<style>
+#tabs{position:fixed;inset:auto 0 0;display:flex;justify-content:center;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}#tabs button{flex:1;max-width:206px;min-height:64px;background:none;border:0;border-top:4px solid transparent;color:var(--soft);font-weight:700}#tabs [aria-current=page]{color:var(--link);border-color:var(--cor)}
+#toast{position:fixed;inset:auto 16px 84px;max-width:560px;margin:auto;background:#10282d;color:#fff;border:1px solid #ffffff40;border-radius:14px;padding:10px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px}#toast button{min-height:44px;background:none;border:0;color:#ffb8a4;font-weight:700;text-decoration:underline}
+dialog{width:min(560px,100%);max-height:94%;margin:auto auto 0;border:0;border-radius:22px 22px 0 0;background:var(--bg);color:var(--ink);padding:22px 16px}dialog::backdrop{background:#000a}
+.sl{display:grid;grid-template-columns:1fr 1fr 48px;gap:10px;align-items:end;margin:14px 0}.sl button{padding:0}.sl input{padding:8px 6px}dialog .g{margin:14px 0}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}#etot{font-size:21px;font-weight:700}
+</style>
+<nav id="tabs"><button data-v="jour" aria-current="page">Aujourd'hui</button><button data-v="mois">Mois</button><button data-v="reg">Réglages</button></nav>
+<div id="toast" role="status" hidden><span></span><button>Annuler</button></div>
+<dialog id="ed" aria-labelledby="et"><h2 id="et"></h2><div id="esl"></div><button class="line" id="eadd">Ajouter un créneau</button>
+<div class="g"><label for="eabs">Absence payée, en heures</label><input id="eabs" inputmode="decimal" autocomplete="off" placeholder="Exemple : 7 ou 3,5"><p class="hint">Congé, maladie ou jour férié payé.</p></div>
+<div class="g"><label for="enote">Remarque</label><input id="enote" autocomplete="off" maxlength="200" placeholder="Remplacement, départ tardif…"></div>
+<div id="etot" role="status"></div><div class="two"><button class="line" id="eno">Fermer</button><button class="line full" id="eok">Enregistrer</button></div></dialog>
+
+<script>{
+const native=window.Android||null,WEB='__WEB__',errs=[];
+addEventListener('error',e=>{errs.push((e.message||'erreur')+' ('+(e.lineno||0)+':'+(e.colno||0)+')');errs.splice(0,errs.length-5)});addEventListener('unhandledrejection',e=>{errs.push(String(e.reason?.message||e.reason));errs.splice(0,errs.length-5)});
+const $=i=>document.getElementById(i),p2=n=>String(n).padStart(2,'0');
+const M='Janvier Février Mars Avril Mai Juin Juillet Août Septembre Octobre Novembre Décembre'.split(' '),J=['dim.','lun.','mar.','mer.','jeu.','ven.','sam.'];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const key=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()),day=k=>new Date(+k.slice(0,4),k.slice(5,7)-1,+k.slice(8,10)),plus=(k,n)=>{const d=day(k);d.setDate(d.getDate()+n);return key(d)};
+const hm=()=>{const d=new Date();return p2(d.getHours())+':'+p2(d.getMinutes())},min=t=>+t.slice(0,2)*60+ +t.slice(3,5);
+const fmt=m=>{m=Math.round(m);return Math.floor(m/60)+' h '+p2(m%60)},dec=n=>n.toFixed(2).replace('.',',');
+const num=s=>{s=String(s).trim().replace(',','.');return /^\d+(\.\d+)?$/.test(s)?+s:null};
+const long=k=>day(k).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+// données : D['2027-01']={days:{'04':{s:[{d,f}],a:minutes,n}},pay}, D.cfg={mode,week}
+let D={},ready=false,cloud=null,view='jour',cur=key(new Date()).slice(0,7),ed=null,undo=null,tt;
+const LS='mes-heures-v1',KEY=/^(cfg|\d{4}-\d\d)$/;
+const mth=k=>D[k]||{days:{}},get=k=>(mth(k.slice(0,7)).days||{})[k.slice(8)]||null;
+const dur=s=>s.d&&s.f?(min(s.f)-min(s.d)+1440)%1440:0;
+const work=e=>e?(e.s||[]).reduce((a,s)=>a+dur(s),0)+(e.a||0):0;
+const mon=k=>plus(k,-((day(k).getDay()+6)%7));
+const wk=k=>{let t=0,m=mon(k);for(let i=0;i<7;i++)t+=work(get(plus(m,i)));return t};
+const list=m=>{const n=new Date(+m.slice(0,4),+m.slice(5),0).getDate();return Array.from({length:n},(_,i)=>m+'-'+p2(i+1))};
+const sum=m=>list(m).reduce((a,k)=>a+work(get(k)),0);
+const cfg=()=>({mode:'fixe',week:null,...D.cfg});
+const due=m=>{const c=cfg();if(c.mode==='reel')return sum(m);if(!c.week)return null;return c.week*52/12*60+list(m).filter(k=>day(k).getDay()===0).reduce((a,k)=>a+Math.max(0,wk(k)-c.week*60),0)};
+const say=t=>{$('msg').hidden=!t;$('msg').firstChild.textContent=t||''};
+const chain={};
+function put(k){
+  if(native){say(native.save(JSON.stringify(D))?'':"Pas enregistré. Le téléphone est peut-être plein.");return}
+  if(!cloud){try{localStorage.setItem(LS,JSON.stringify(D));say('')}catch(e){say("Attention : ce navigateur refuse d'enregistrer. Ouvre l'appli hors navigation privée.")}return}
+  const v=JSON.parse(JSON.stringify(D[k]));
+  chain[k]=(chain[k]||Promise.resolve()).then(()=>cloud.doc(k).set(v)).then(()=>say(''),()=>say("Pas enregistré. Vérifie la connexion, puis recommence."));
+}
+function setDay(k,e){const m=k.slice(0,7),o=mth(m),days={...o.days};if(e&&(e.s?.length||e.a||e.n))days[k.slice(8)]=e;else delete days[k.slice(8)];D[m]={...o,days};put(m)}
+// créneau en cours : aujourd'hui, ou hier si la nuit passe minuit (moins de 16 h)
+function open(){const t=key(new Date());for(const k of[t,plus(t,-1)]){const s=get(k)?.s||[],i=s.findIndex(x=>x.d&&!x.f);if(i>=0){const el=(k===t?0:1440)+min(hm())-min(s[i].d);if(el<960)return{k,i,d:s[i].d,el:Math.max(0,el)}}}return null}
+function missed(){const t=key(new Date()),o=open();for(let i=0;i<31;i++){const k=plus(t,-i);if(o&&o.k===k)continue;if((get(k)?.s||[]).some(x=>!x.d!==!x.f))return k}return null}
+function toast(t,u){undo=u;$('toast').firstChild.textContent=t;$('toast').lastChild.hidden=!u;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,8000)}
+function punch(arr){
+  if(!ready)return;const o=open(),t=hm();if(arr===!!o)return;
+  const k=o?o.k:key(new Date()),old=get(k),e=old?JSON.parse(JSON.stringify(old)):{s:[]};e.s=e.s||[];
+  if(arr)e.s.push({d:t,f:''});else e.s[o.i].f=t;
+  setDay(k,e);draw();toast((arr?'Arrivée notée à ':'Départ noté à ')+t,()=>{setDay(k,old);draw()});
+}
+const times=e=>(e?.s||[]).map(s=>(s.d||'?')+' à '+(s.f||'…')).join(', ');
+function drawDay(){
+  const t=key(new Date()),o=open(),e=get(t),live=o?o.el:0;
+  $('date').textContent=long(t);$('top').className=o?'on':'';
+  $('state').textContent=!ready?'Chargement…':o?'Au travail depuis '+o.d:work(e)?'Journée notée':'Bonjour !';
+  $('in').disabled=!ready||!!o;$('go').disabled=!ready||!o;$('fix').disabled=!ready;
+  $('t-j').textContent=fmt(work(e)+live);$('t-s').textContent=fmt(wk(t)+live);$('t-m').textContent=fmt(sum(t.slice(0,7))+live);
+  $('bar').innerHTML=(e?.s||[]).filter(s=>s.d).map(s=>{const a=min(s.d);let b=s.f?min(s.f):o?min(hm()):a;if(b<a)b=1440;return`<i style="left:${a/14.4}%;width:${Math.max(.6,(b-a)/14.4)}%"></i>`}).join('');
+  $('slots').innerHTML=(e?.s||[]).map(s=>`<li><span>${esc(s.d||'?')} à ${esc(s.f||'…')}</span><b>${s.d&&s.f?fmt(dur(s)):'en cours'}</b></li>`).join('')+(e?.a?`<li><span>Absence payée</span><b>${fmt(e.a)}</b></li>`:'');
+  const x=ready&&missed();$('fix').textContent=x?'Heure oubliée '+long(x)+' : compléter':'Corriger ma journée';$('fix').dataset.k=x||t;
+}
+const verdict=(p,w)=>{const x=Math.round(p*60-w);return x<-15?'Il manque '+fmt(-x):x>15?fmt(x)+' de plus que prévu':"C'est bon"};
+function result(){
+  const c=cfg(),w=due(cur),p=mth(cur).pay,r=$('res');r.className='';$('why').textContent='';
+  if(w===null){r.textContent="Indique d'abord les heures du contrat dans Réglages.";return}
+  if(p==null||!sum(cur)){r.textContent='';return}
+  r.className=Math.round(p*60-w)<-15?'bad':'';r.textContent=verdict(p,w);
+  const b=c.week*52/12*60;$('why').textContent='Heures attendues : '+dec(w/60)+(c.mode==='fixe'?' (contrat '+dec(b/60)+' + heures en plus '+dec((w-b)/60)+')':'')+'. Un écart de 15 minutes ou moins est ignoré.';
+}
+function drawMonth(){
+  const t=key(new Date());$('mname').textContent=M[cur.slice(5)-1]+' '+cur.slice(0,4);const m=sum(cur);
+  $('big').innerHTML=fmt(m)+`<small>soit ${dec(m/60)} sur une fiche de paie</small>`;
+  if(document.activeElement!==$('pay'))$('pay').value=mth(cur).pay==null?'':String(mth(cur).pay).replace('.',',');
+  result();
+  const L=list(cur);$('days').innerHTML=L.map((k,i)=>{const e=get(k),d=day(k).getDay(),bad=(e?.s||[]).some(s=>!s.d!==!s.f)&&open()?.k!==k;
+    return`<button data-k="${k}" class="${k===t?'now':d%6?'':'we'}"><span>${J[d]} ${+k.slice(8)}</span><span>${esc(times(e))}${e?.a?`<small>Absence payée ${fmt(e.a)}</small>`:''}${e?.n?`<small>${esc(e.n)}</small>`:''}</span><b class="t ${bad?'warn':''}">${bad?'À compléter':work(e)?fmt(work(e)):''}</b></button>`+(d===0||i===L.length-1?(wk(k)?`<p><span>Semaine du ${day(mon(k)).getDate()} ${M[day(mon(k)).getMonth()].toLowerCase()}</span><b>${fmt(wk(k))}</b></p>`:''):'')}).join('');
+}
+function drawReg(){const c=cfg();if(document.activeElement!==$('name'))$('name').value=c.name||'';$('mode').value=c.mode;$('fw').hidden=c.mode==='reel';if(document.activeElement!==$('week'))$('week').value=c.week?String(c.week).replace('.',','):'';$('mh').textContent=c.week?'Soit '+dec(c.week*52/12)+' heures par mois.':"C'est écrit sur le contrat de travail."}
+function draw(){for(const v of['jour','mois','reg'])$('v-'+v).hidden=v!==view;document.querySelectorAll('#tabs button').forEach(b=>b.dataset.v===view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));({jour:drawDay,mois:drawMonth,reg:drawReg})[view]()}
+// correction d'un jour
+function edit(k,draft){const e=get(k);ed=draft||{k,s:(e?.s||[]).map(s=>({...s})),a:e?.a?String(+(e.a/60).toFixed(4)).replace('.',','):'',n:e?.n||''};if(!ed.s.length)ed.s.push({d:'',f:''});
+  $('et').textContent=long(ed.k);$('eabs').value=ed.a;$('enote').value=ed.n;rows();if(!$('ed').open)$('ed').showModal()}
+function rows(){$('esl').innerHTML=ed.s.map((s,i)=>`<div class="sl"><label>Arrivée<input type="time" id="d${i}" data-i="${i}" data-f="d" value="${esc(s.d)}"></label><label>Départ<input type="time" id="f${i}" data-i="${i}" data-f="f" value="${esc(s.f)}"></label><button class="line" data-del="${i}" aria-label="Supprimer ce créneau">×</button></div>`).join('');etot()}
+function etot(){const a=ed.a.trim()?num(ed.a):0,bad=a===null||a>24,t=work({s:ed.s,a:(a||0)*60}),lg=ed.s.some(s=>dur(s)>720);$('etot').textContent=bad?"Absence : écris un nombre d'heures, comme 7 ou 3,5":'Total : '+fmt(t)+(lg?'. Plus de 12 h d\'affilée, vérifie les heures.':'');$('eok').disabled=bad}
+$('esl').oninput=e=>{const x=e.target.dataset;ed.s[x.i][x.f]=e.target.value;etot()};
+$('esl').onclick=e=>{const x=e.target.dataset.del;if(x!=null){ed.s.splice(x,1);rows()}};
+$('eadd').onclick=()=>{ed.s.push({d:'',f:''});rows()};$('eabs').oninput=e=>{ed.a=e.target.value;etot()};$('enote').oninput=e=>ed.n=e.target.value;
+$('eno').onclick=()=>$('ed').close();$('ed').onclose=()=>ed=null;
+$('eok').onclick=()=>{const k=ed.k,old=get(k);setDay(k,{s:ed.s.filter(s=>s.d||s.f).sort((a,b)=>(a.d||a.f)<(b.d||b.f)?-1:1),a:Math.round((num(ed.a)||0)*60),n:ed.n.trim()});$('ed').close();draw();toast('Enregistré',()=>{setDay(k,old);draw()})};
+$('in').onclick=()=>punch(true);$('go').onclick=()=>punch(false);$('fix').onclick=e=>edit(e.target.dataset.k);
+$('days').onclick=e=>{const b=e.target.closest('button');if(b&&ready)edit(b.dataset.k)};
+$('toast').lastChild.onclick=()=>{$('toast').hidden=true;undo&&undo()};
+$('tabs').onclick=e=>{const v=e.target.dataset.v;if(v){view=v;scrollTo(0,0);draw()}};
+const go=n=>{const d=new Date(+cur.slice(0,4),+cur.slice(5)-1+n,1);cur=key(d).slice(0,7);$('pay').blur();draw()};$('prev').onclick=()=>go(-1);$('next').onclick=()=>go(1);
+$('pay').onchange=e=>{if(!ready)return;const s=e.target.value,v=s.trim()?num(s):null;if(s.trim()&&v===null){$('res').textContent='Écris seulement un nombre, comme 151,67.';return}D[cur]={...mth(cur),pay:v};put(cur);result()};
+$('week').onchange=e=>{if(!ready)return;const s=e.target.value,v=num(s);if(s.trim()&&(v===null||v>60)){$('mh').textContent='Écris un nombre, comme 35 ou 24,5.';return}D.cfg={...cfg(),week:v||null};put('cfg');e.target.blur();drawReg()};
+$('name').onchange=e=>{if(!ready)return;D.cfg={...cfg(),name:e.target.value.trim()};put('cfg')};
+$('mode').onchange=e=>{if(!ready)return;D.cfg={...cfg(),mode:e.target.value};put('cfg');drawReg()};
+$('send').onclick=async()=>{
+  const t='Heures de travail, '+$('mname').textContent+'\n\n'+list(cur).filter(k=>get(k)).map(k=>{const e=get(k);return J[day(k).getDay()]+' '+k.slice(8)+' : '+[times(e),e.a?'absence payée '+fmt(e.a):''].filter(Boolean).join(', ')+' = '+fmt(work(e))+(e.n?' ('+e.n+')':'')}).join('\n')+'\n\nTotal : '+fmt(sum(cur))+' (soit '+dec(sum(cur)/60)+')';
+  if(native)return native.text(t);
+  if(!cloud&&navigator.share)try{await navigator.share({text:t});return}catch(e){if(e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(t);toast('Mois copié. Colle-le dans un message.')}catch(e){toast('La copie a été refusée par le téléphone.')}
+};
+// fichier Excel fabriqué dans le téléphone, sans bibliothèque ni réseau
+const CRC=Array.from({length:256},(_,n)=>{for(let i=0;i<8;i++)n=n&1?0xEDB88320^(n>>>1):n>>>1;return n>>>0});
+function zip(files){
+  const enc=new TextEncoder(),out=[],dir=[];let at=0,dl=0;
+  for(const[name,text]of files){const n=enc.encode(name),b=enc.encode(text);let c=~0;for(const x of b)c=CRC[(c^x)&255]^(c>>>8);c=~c>>>0;
+    const h=(sig,cd)=>{const v=new DataView(new ArrayBuffer(cd?46:30));let o=0;const w2=x=>{v.setUint16(o,x,true);o+=2},w4=x=>{v.setUint32(o,x,true);o+=4};w4(sig);if(cd)w2(20);w2(20);w2(2048);w2(0);w2(0);w2(33);w4(c);w4(b.length);w4(b.length);w2(n.length);w2(0);if(cd){w2(0);w2(0);w2(0);w4(0);w4(at)}return new Uint8Array(v.buffer)};
+    const cd=h(0x02014b50,true);dir.push(cd,n);dl+=cd.length+n.length;const l=h(0x04034b50,false);out.push(l,n,b);at+=l.length+n.length+b.length}
+  const e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,dl,true);e.setUint32(16,at,true);
+  return new Blob([...out,...dir,new Uint8Array(e.buffer)],{type:XT});
+}
+const XT='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+function excel(m){
+  const X=t=>esc(String(t).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g,'')),L=list(m),n=Math.max(2,...L.map(k=>(get(k)?.s||[]).length)),R=[];
+  const col=i=>{let s='';for(i++;i;i=Math.floor((i-1)/26))s=String.fromCharCode(65+(i-1)%26)+s;return s};
+  const A=2*n+1,T=A+1,W=A+2,N=A+3,ml=$('mname').textContent;let r=0;
+  const row=(cells,h)=>{r++;R.push(`<row r="${r}"${h?` ht="${h}" customHeight="1"`:''}>`+cells.map(([c,v,s,f])=>{const a=`r="${col(c)}${r}" s="${s||0}"`;return typeof v==='string'?(v?`<c ${a} t="inlineStr"><is><t xml:space="preserve">${X(v)}</t></is></c>`:`<c ${a}/>`):`<c ${a}>${f?`<f>${f}</f>`:''}<v>${v}</v></c>`}).join('')+'</row>')};
+  row([[0,'Heures de travail, '+ml,1]],28);row(cfg().name?[[0,cfg().name,0]]:[]);row([]);
+  const H=['Jour'];for(let i=1;i<=n;i++)H.push('Arrivée '+i,'Départ '+i);H.push('Absence payée','Total du jour','Total semaine','Remarque');row(H.map((t,i)=>[i,t,2]),32);
+  const first=r+1;
+  for(const k of L){const e=get(k)||{},s=e.s||[],q=r+1,d=day(k),we=d.getDay()%6===0,c=[[0,Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5+25569,we?7:3]],f=[];
+    for(let i=0;i<n;i++){const x=s[i]||{};c.push([1+2*i,x.d?min(x.d)/1440:'',4],[2+2*i,x.f?min(x.f)/1440:'',4]);if(x.d&&x.f)f.push(`MOD(${col(2+2*i)}${q}-${col(1+2*i)}${q},1)`)}
+    c.push([A,e.a?e.a/1440:'',5]);if(e.a)f.push(col(A)+q);const w=d.getDay()===0?wk(k):0;
+    c.push(f.length?[T,work(e)/1440,8,f.join('+')]:[T,'',8],[W,w?w/1440:'',5],[N,[s.some(x=>!x.d!==!x.f)?'Heure manquante':'',e.n||''].filter(Boolean).join('. '),6]);row(c)}
+  const last=r,tr=r+1,t=sum(m);
+  row([[0,'Total du mois',9],...Array.from({length:2*n},(_,i)=>[i+1,'',9]),[A,L.reduce((a,k)=>a+(get(k)?.a||0),0)/1440,8,`SUM(${col(A)}${first}:${col(A)}${last})`],[T,t/1440,8,`SUM(${col(T)}${first}:${col(T)}${last})`],[W,'',9],[N,'',9]],22);
+  row([]);const p=mth(m).pay,w=due(m),line=(l,v,s,f)=>row([[0,l,0],[T,v,s,f]]);
+  line('Total du mois en heures décimales',t/60,10,`${col(T)}${tr}*24`);
+  if(p!=null)line('Heures payées sur la fiche de paie',p,10);
+  if(p!=null&&w!==null&&t){line('Heures attendues',Math.round(w/.6)/100,10);line('Résultat',verdict(p,w),11)}
+  const ws=[13,...Array(2*n).fill(10),11,11,12,34],ns='xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"',hd='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n',rel='http://schemas.openxmlformats.org/officeDocument/2006/relationships',pk='http://schemas.openxmlformats.org/package/2006/';
+  const xf=(nf,fo,fi,bo,al)=>`<xf numFmtId="${nf}" fontId="${fo}" fillId="${fi}" borderId="${bo}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"${al||''}/></xf>`,ce=' horizontal="center"';
+  return zip([
+  ['[Content_Types].xml',hd+`<Types xmlns="${pk}content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${XT}.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`],
+  ['_rels/.rels',hd+`<Relationships xmlns="${pk}relationships"><Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+  ['xl/workbook.xml',hd+`<workbook ${ns} xmlns:r="${rel}"><sheets><sheet name="${X(ml)}" sheetId="1" r:id="rId1"/></sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`],
+  ['xl/_rels/workbook.xml.rels',hd+`<Relationships xmlns="${pk}relationships"><Relationship Id="rId1" Type="${rel}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${rel}/styles" Target="styles.xml"/></Relationships>`],
+  ['xl/styles.xml',hd+`<styleSheet ${ns}><numFmts count="2"><numFmt numFmtId="164" formatCode="[$-40C]ddd\\ d\\ mmm"/><numFmt numFmtId="165" formatCode="[h]:mm"/></numFmts><fonts count="4">${['<sz val="11"/>','<b/><sz val="16"/><color rgb="FF0B4F5C"/>','<b/><sz val="11"/><color rgb="FFFFFFFF"/>','<b/><sz val="11"/>'].map(f=>`<font>${f}<name val="Arial"/></font>`).join('')}</fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${['0B4F5C','E3EEEF'].map(c=>`<fill><patternFill patternType="solid"><fgColor rgb="FF${c}"/><bgColor indexed="64"/></patternFill></fill>`).join('')}</fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border>${['left','right','top','bottom'].map(b=>`<${b} style="thin"><color rgb="FFC9D6D8"/></${b}>`).join('')}<diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="12">${xf(0,0,0,0)+xf(0,1,0,0)+xf(0,2,2,1,ce+' wrapText="1"')+xf(164,0,0,1,ce)+xf(20,0,0,1,ce)+xf(165,0,0,1,ce)+xf(0,0,0,1,' wrapText="1"')+xf(164,0,3,1,ce)+xf(165,3,0,1,ce)+xf(0,3,3,1)+xf(2,3,0,1,ce)+xf(0,3,0,0)}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
+  ['xl/worksheets/sheet1.xml',hd+`<worksheet ${ns}><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView showGridLines="0" workbookViewId="0"><pane ySplit="4" topLeftCell="A5" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="17" customHeight="1"/><cols>${ws.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${R.join('')}</sheetData><pageMargins left="0.4" right="0.4" top="0.4" bottom="0.4" header="0.2" footer="0.2"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="1"/></worksheet>`]]);
+}
+async function give(blob,name){
+  if(native){const u=new Uint8Array(await blob.arrayBuffer());let b='';for(let i=0;i<u.length;i+=8192)b+=String.fromCharCode(...u.subarray(i,i+8192));
+    const w=native.file(name,blob.type,btoa(b));toast(w==='telechargements'?'Fichier enregistré aussi dans Téléchargements':w?'Fichier prêt':"Le fichier n'a pas pu être créé.");return}
+  if(cloud){const d=await claude.use('downloads');if(!d)return toast('Le téléchargement est impossible ici.');try{await d.save({filename:name,data:blob});toast('Fichier enregistré')}catch(e){toast("Le fichier n'a pas été enregistré.")}return}
+  const f=new File([blob],name,{type:blob.type});
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]}))try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);toast('Fichier enregistré dans les téléchargements');
+}
+$('xls').onclick=()=>{if(!ready)return;if(!list(cur).some(k=>get(k)))return toast('Aucune heure notée ce mois-ci.');give(excel(cur),'heures-'+cur+'.xlsx')};
+$('exp').onclick=()=>give(new Blob([JSON.stringify(D)],{type:'application/json'}),'mes-heures-'+key(new Date())+'.json');
+$('imp').onclick=()=>$('file').click();
+$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const n=JSON.parse(await f.text());if(!n||typeof n!=='object'||Array.isArray(n)||!Object.keys(n).length||!Object.keys(n).every(k=>KEY.test(k)&&n[k]&&typeof n[k]==='object'))throw 0;const old=D;D={...D,...n};put();draw();toast('Sauvegarde reprise',()=>{D=old;put();draw()})}catch(x){toast("Ce fichier n'est pas une sauvegarde de l'appli.")}};
+const info=()=>native?JSON.parse(native.info()):{page:WEB,navigateur:navigator.userAgent};
+$('bug').onclick=async()=>{const t='Mes heures : souci à signaler\n\nCe qui ne va pas : \n\n'+Object.entries(info()).map(([k,v])=>k+' : '+v).join('\n')+'\nerreurs : '+(errs.join(' | ')||'aucune');
+  if(native)return native.text(t);if(!cloud&&navigator.share)try{await navigator.share({text:t});return}catch(e){if(e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(t);toast('Message copié. Colle-le dans un SMS.')}catch(e){toast('La copie a été refusée par le téléphone.')}};
+window.majPrete=()=>$('maj').hidden=false;$('majgo').onclick=()=>native?.update();
+window.retour=()=>{if($('ed').open){$('ed').close();return true}if(view!=='jour'){view='jour';draw();return true}return false};
+async function offline(){
+  const say=t=>$('offt').textContent=t;
+  if(!('serviceWorker'in navigator)||!isSecureContext)return say("Ce navigateur ne permet pas d'ouvrir l'appli sans réseau.");
+  try{await navigator.serviceWorker.register('sw.js');const g=await Promise.race([navigator.serviceWorker.ready,new Promise(r=>setTimeout(r,15000))]);
+    say(g&&await caches.match(new URL('index.html',g.scope))?"C'est prêt : l'appli s'ouvre même sans réseau.":"Pas encore prêt. Ferme l'appli et rouvre-la avec du réseau.")}
+  catch(e){say(navigator.serviceWorker.controller?"C'est prêt : l'appli s'ouvre même sans réseau.":"Pas encore prêt. Rouvre l'appli avec du réseau et vérifie que tous les fichiers sont en ligne.")}
+}
+async function boot(){
+  if(native){$('off').hidden=true;$('ver').textContent='Version '+info().page;
+    try{D=JSON.parse(native.load()||'{}')}catch(e){errs.push('lecture : '+e.message);say("Impossible de lire les heures enregistrées. Ne désinstalle pas l'appli et signale le souci dans Réglages.");$('state').textContent='Un souci est survenu';native.ok();return}
+    ready=true;draw();native.ok();if(native.apkReady())majPrete();return}
+  if(!window.claude?.use){try{D=JSON.parse(localStorage.getItem(LS))||{};navigator.storage?.persist?.()}catch(e){say("Attention : ce navigateur refuse d'enregistrer. Ouvre l'appli hors navigation privée.")}ready=true;draw();offline();return}
+  $('save').hidden=$('off').hidden=true;const late=setTimeout(()=>say('Le chargement est long. Vérifie la connexion.'),10000);
+  const no=()=>{clearTimeout(late);say("Les heures ne peuvent pas être enregistrées ici. Connecte-toi à Claude, puis rouvre la page.");$('state').textContent='Connexion nécessaire'};
+  try{const[db,u]=await Promise.all([claude.use('db'),claude.use('user')]),id=u&&await u.id();if(!db||!id)return no();
+    cloud=db.collection('data/users/'+id);
+    cloud.onSnapshot(s=>{if(s.metadata?.fromCache&&!ready)return;const n={};s.docs.forEach(d=>{if(KEY.test(d.id))n[d.id]=d.data()});D=n;if(!ready){ready=true;clearTimeout(late);say('')}draw()},no)}catch(e){no()}
+}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({view,cur,ed}));
+const start=d=>{if(d?.view){view=d.view;cur=d.cur}draw();if(d?.ed)edit(d.ed.k,d.ed)};hot?.ready?hot.ready(start):start(hot?.data);
+boot();setInterval(()=>{if(view==='jour')drawDay()},15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view==='jour')drawDay()});
+}</script></body></html>

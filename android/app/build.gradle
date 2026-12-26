@@ -1,0 +1,28 @@
+plugins { id 'com.android.application' }
+def v = new Properties()
+rootProject.file('../version.properties').withInputStream { v.load(it) }
+def num = (System.getenv('BUILD_NUMBER') ?: '1') as int
+def key = System.getenv('KEYSTORE_FILE')
+def pass = 'mesheures' // la cle elle-meme est secrete, pas ce mot de passe
+
+android {
+    namespace 'fr.trezium.mesheures'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'fr.trezium.mesheures'
+        minSdk 26
+        targetSdk 34
+        versionCode num
+        versionName "1.${num}"
+        buildConfigField 'int', 'NATIVE', v['native'].trim()
+        buildConfigField 'String', 'BASE', '"https://github.com/Trezalord/mes-heures/releases/latest/download/"'
+    }
+    buildFeatures { buildConfig true }
+    signingConfigs {
+        if (key) release { storeFile file(key); storePassword pass; keyAlias 'mesheures'; keyPassword pass }
+    }
+    buildTypes { release { if (key) signingConfig signingConfigs.release } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    // La page du dossier web/ est embarquee : l'appli marche sans reseau des la premiere ouverture.
+    sourceSets.main.assets.srcDirs = [rootProject.file('../dist')]
+}
