@@ -1,0 +1,36 @@
+"""Installe la version precedente et verifie qu'elle passe seule a la derniere page, sans perdre les heures."""
+import json, re, subprocess, sys, time
+P, old, new = "fr.trezium.mesheures", sys.argv[1], sys.argv[2]
+def sh(*a):
+    r = subprocess.run(["adb", *a], capture_output=True, timeout=180)
+    return (r.stdout + r.stderr).decode(errors="replace")
+def wait(text, secs):
+    for _ in range(secs):
+        log = sh("logcat", "-d", "-s", "MesHeures")
+        if text in log: print(log); return
+        time.sleep(1)
+    raise SystemExit("absent : " + text + "\n" + log)
+def start():
+    sh("logcat", "-c"); print(sh("shell", "am", "start", "-W", "-n", P + "/.MainActivity"))
+def screen():
+    sh("shell", "uiautomator", "dump", "/sdcard/u.xml"); return sh("shell", "cat", "/sdcard/u.xml")
+def tap(text):
+    for _ in range(30):
+        for n in re.findall(r"<node [^>]*>", screen()):
+            if re.search(r'(text|content-desc)="%s"' % re.escape(text), n) and 'enabled="true"' in n:
+                a, b, c, d = map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n).groups())
+                sh("shell", "input", "tap", str((a + c) // 2), str((b + d) // 2)); time.sleep(2); return
+        time.sleep(2)
+    raise SystemExit("introuvable : " + text)
+print(sh("install", "-r", "ancien.apk"))
+start(); wait("ok page " + old, 60)
+tap("J'arrive"); assert "Au travail depuis" in screen()
+wait(f"page {new} prete", 90)
+sh("shell", "am", "force-stop", P)
+start(); wait("ok page " + new, 60); time.sleep(3)
+assert "Au travail depuis" in screen(), screen()[:3000]
+# meme cle : le nouvel APK s'installe par-dessus et garde les heures
+out = sh("install", "-r", "nouveau.apk"); print(out); assert "Success" in out
+start(); wait("ok page " + new, 60); time.sleep(3)
+assert "Au travail depuis" in screen(), screen()[:3000]
+print("Mise a jour reussie, heures conservees.")

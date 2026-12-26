@@ -1,0 +1,40 @@
+name: Verifier la mise a jour
+on:
+  workflow_run:
+    workflows: ["Fabriquer l'appli"]
+    types: [completed]
+permissions:
+  contents: read
+jobs:
+  maj:
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prendre les deux dernieres versions
+        id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mapfile -t T < <(gh release list --limit 2 --json tagName --jq '.[].tagName')
+          if [ "${#T[@]}" -lt 2 ]; then echo "::notice::Une seule version en ligne, rien a comparer."; exit 0; fi
+          gh release download "${T[0]}" -p mes-heures.apk -O nouveau.apk
+          gh release download "${T[1]}" -p mes-heures.apk -O ancien.apk
+          echo "new=${T[0]#v1.}" >> "$GITHUB_OUTPUT"
+          echo "old=${T[1]#v1.}" >> "$GITHUB_OUTPUT"
+      - name: Activer le telephone virtuel
+        if: steps.v.outputs.old
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Mettre a jour l'ancienne version
+        if: steps.v.outputs.old
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: python3 tests/update.py ${{ steps.v.outputs.old }} ${{ steps.v.outputs.new }}
