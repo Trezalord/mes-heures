@@ -35,5 +35,11 @@ assert "Au travail depuis" in screen(), screen()[:3000]
 # meme cle : le nouvel APK s'installe par-dessus et garde les heures
 out = sh("install", "-r", "nouveau.apk"); print(out); assert "Success" in out
 start(); wait("ok page " + new, 60); time.sleep(3)
+if "Au travail depuis" not in screen():
+    # Android ferme l'appli remplacee, parfois juste apres notre ouverture : a distinguer d'un plantage
+    print("\n".join(l for l in sh("logcat", "-d", "-b", "all").splitlines() if P in l and re.search("kill|Kill|died|Force|crash|FATAL|am_|wm_", l))[-6000:])
+    print("Appli fermee pendant l'installation, on la rouvre.")
+    time.sleep(5); start(); wait("ok page " + new, 60); time.sleep(8)
+crash = sh("logcat", "-d", "-b", "crash"); assert P not in crash, crash
 assert "Au travail depuis" in screen(), screen()[:3000]
 print("Mise a jour reussie, heures conservees.")
