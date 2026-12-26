@@ -28,10 +28,13 @@ def tap(text):
                 a, b, c, d = map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n).groups())
                 sh("shell", "input", "tap", str((a + c) // 2), str((b + d) // 2)); time.sleep(2); return
         time.sleep(2)
+    print(screen()[:3000]); print(sh("shell", "dumpsys", "window", "displays")[-1500:]); print(sh("logcat", "-d", "-b", "crash")[-3000:])
     raise SystemExit("introuvable : " + text)
 for _ in range(60):
     if "1 received" in sh("shell", "ping", "-c", "1", "-W", "2", "github.com") or "1 packets transmitted" in sh("shell", "ping", "-c", "1", "github.com"): break
     time.sleep(2)
+# le telephone virtuel, lent au demarrage, affiche parfois un message d'erreur de son propre systeme
+sh("shell", "settings", "put", "global", "hide_error_dialogs", "1")
 print(sh("install", "-r", "ancien.apk"))
 start(); wait("ok page " + old, 60)
 tap("J'arrive"); assert expect("Au travail depuis")
@@ -49,4 +52,5 @@ if not expect("Au travail depuis", 15):
     time.sleep(5); start(); wait("ok page " + new, 60); time.sleep(8)
 crash = sh("logcat", "-d", "-b", "crash"); assert P not in crash, crash
 assert expect("Au travail depuis")
+assert "ANR in " + P not in sh("logcat", "-d")
 print("Mise a jour reussie, heures conservees.")

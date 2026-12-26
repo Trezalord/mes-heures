@@ -34,7 +34,6 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
-import java.util.concurrent.atomic.AtomicBoolean;
 import org.json.JSONObject;
 
 public class MainActivity extends Activity {
@@ -47,8 +46,6 @@ public class MainActivity extends Activity {
     private AtomicFile data;
     private ValueCallback<Uri[]> picker;
     private long left = -1;
-    private volatile long checked = -1;
-    private final AtomicBoolean checking = new AtomicBoolean();
     /** Appele a l'ouverture s'il y a du reseau, puis chaque fois qu'il revient. */
     private final ConnectivityManager.NetworkCallback network = new ConnectivityManager.NetworkCallback() {
         @Override public void onAvailable(Network n) { check(); }
@@ -57,7 +54,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        updates = new Updates(this);
+        updates = Updates.of(this);
         data = new AtomicFile(new File(getFilesDir(), "heures.json"));
         show();
     }
@@ -115,14 +112,15 @@ public class MainActivity extends Activity {
     }
     /** Au plus une verification reussie par quart d'heure ; un echec est retente. */
     private void check() {
-        if (checked >= 0 && SystemClock.elapsedRealtime() - checked < 15 * 60000 || !checking.compareAndSet(false, true)) return;
+        if (!updates.checking.compareAndSet(false, true)) return;
         new Thread(() -> {
             try {
-                for (int i = 0; i < 3; i++) {
-                    if (updates.check()) { checked = SystemClock.elapsedRealtime(); break; }
+                boolean recent = updates.checked >= 0 && SystemClock.elapsedRealtime() - updates.checked < 15 * 60000;
+                for (int i = 0; i < 3 && !recent; i++) {
+                    if (updates.check()) { updates.checked = SystemClock.elapsedRealtime(); break; }
                     SystemClock.sleep(5000);
                 }
-            } finally { checking.set(false); }
+            } finally { updates.checking.set(false); }
             if (updates.apkReady) js("window.majPrete&&majPrete()");
         }).start();
     }

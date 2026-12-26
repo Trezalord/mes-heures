@@ -35,7 +35,13 @@ class Updates {
     volatile int running;
     volatile boolean apkReady;
 
-    Updates(Context c) {
+    /** Un seul exemplaire, meme si Android recree l'ecran : pas de double telechargement. */
+    private static Updates one;
+    static synchronized Updates of(Context c) { return one != null ? one : (one = new Updates(c)); }
+    final java.util.concurrent.atomic.AtomicBoolean checking = new java.util.concurrent.atomic.AtomicBoolean();
+    volatile long checked = -1;
+
+    private Updates(Context c) {
         ctx = c.getApplicationContext();
         prefs = ctx.getSharedPreferences("web", Context.MODE_PRIVATE);
     }
