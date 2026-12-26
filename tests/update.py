@@ -13,12 +13,7 @@ def wait(text, secs):
 def start():
     sh("logcat", "-c"); print(sh("shell", "am", "start", "-W", "-n", P + "/.MainActivity"))
 def screen():
-    sh("shell", "uiautomator", "dump", "/sdcard/u.xml"); x = sh("shell", "cat", "/sdcard/u.xml")
-    if "isn't responding" in x and "Mes heures isn't" not in x:
-        # message du telephone virtuel lui-meme : on le ferme en rouvrant l'appli
-        sh("shell", "am", "force-stop", "com.google.android.apps.nexuslauncher"); time.sleep(3)
-        sh("shell", "am", "start", "-W", "-n", P + "/.MainActivity"); time.sleep(3)
-    return x
+    sh("shell", "uiautomator", "dump", "/sdcard/u.xml"); return sh("shell", "cat", "/sdcard/u.xml")
 def expect(text, secs=40):
     end = time.time() + secs
     while time.time() < end:
@@ -46,6 +41,7 @@ tap("J'arrive"); assert expect("Au travail depuis")
 wait(f"page {new} prete", 90)
 sh("shell", "am", "force-stop", P)
 start(); wait("ok page " + new, 60); time.sleep(3)
+if not expect("Au travail depuis", 15): start()  # fermee avec les services Google : voir stress.py
 assert expect("Au travail depuis")
 # meme cle : le nouvel APK s'installe par-dessus et garde les heures
 out = sh("install", "-r", "nouveau.apk"); print(out); assert "Success" in out

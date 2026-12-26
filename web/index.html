@@ -95,7 +95,7 @@ dialog{width:min(560px,100%);max-height:94%;margin:auto auto 0;border:0;border-r
 
 <script>{
 const native=window.Android||null;
-// Pas de police a telecharger dans l'APK : Android fermerait l'appli au redemarrage des services Google.
+// Dans l'APK, la police du telephone suffit : rien a telecharger.
 if(!native){const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap';document.head.append(l)}
 const WEB='__WEB__',errs=[];
 addEventListener('error',e=>{errs.push((e.message||'erreur')+' ('+(e.lineno||0)+':'+(e.colno||0)+')');errs.splice(0,errs.length-5)});addEventListener('unhandledrejection',e=>{errs.push(String(e.reason?.message||e.reason));errs.splice(0,errs.length-5)});
