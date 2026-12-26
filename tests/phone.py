@@ -38,5 +38,10 @@ tap("Sortir le mois en Excel"); time.sleep(4); shot("5-partage")
 names = sh("shell", "ls", "/sdcard/Download"); print(names); assert ".xlsx" in names, names
 sh("shell", "input", "keyevent", "BACK"); time.sleep(2)
 tap("Réglages"); shot("6-reglages")
+sh("logcat", "-c"); sh("shell", "svc", "wifi", "enable"); sh("shell", "svc", "data", "enable")
+for _ in range(90):
+    if "verification faite" in sh("logcat", "-d", "-s", "MesHeures"): break
+    time.sleep(1)
+else: raise SystemExit("mise a jour non cherchee au retour du reseau\n" + sh("logcat", "-d", "-s", "MesHeures"))
 crash = sh("logcat", "-d", "-b", "crash"); assert P not in crash, crash
 print("Tout est bon.")

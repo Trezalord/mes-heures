@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.content.ClipData;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.net.ConnectivityManager;
+import android.net.Network;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -32,6 +34,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.json.JSONObject;
 
 public class MainActivity extends Activity {
@@ -43,7 +46,13 @@ public class MainActivity extends Activity {
     private Updates updates;
     private AtomicFile data;
     private ValueCallback<Uri[]> picker;
-    private long checked = -1, left = -1;
+    private long left = -1;
+    private volatile long checked = -1;
+    private final AtomicBoolean checking = new AtomicBoolean();
+    /** Appele a l'ouverture s'il y a du reseau, puis chaque fois qu'il revient. */
+    private final ConnectivityManager.NetworkCallback network = new ConnectivityManager.NetworkCallback() {
+        @Override public void onAvailable(Network n) { check(); }
+    };
     private volatile boolean installing;
 
     @Override protected void onCreate(Bundle b) {
@@ -102,12 +111,22 @@ public class MainActivity extends Activity {
         long now = SystemClock.elapsedRealtime();
         if (left > 0 && now - left > 30 * 60000 && updates.waiting()) show();
         left = -1;
-        if (checked < 0 || now - checked > 15 * 60000) {
-            checked = now;
-            new Thread(() -> { updates.check(); if (updates.apkReady) js("window.majPrete&&majPrete()"); }).start();
-        }
+        getSystemService(ConnectivityManager.class).registerDefaultNetworkCallback(network);
     }
-    @Override protected void onStop() { super.onStop(); left = SystemClock.elapsedRealtime(); ui.removeCallbacks(watchdog); }
+    /** Au plus une verification reussie par quart d'heure ; un echec est retente. */
+    private void check() {
+        if (checked >= 0 && SystemClock.elapsedRealtime() - checked < 15 * 60000 || !checking.compareAndSet(false, true)) return;
+        new Thread(() -> {
+            try {
+                for (int i = 0; i < 3; i++) {
+                    if (updates.check()) { checked = SystemClock.elapsedRealtime(); break; }
+                    SystemClock.sleep(5000);
+                }
+            } finally { checking.set(false); }
+            if (updates.apkReady) js("window.majPrete&&majPrete()");
+        }).start();
+    }
+    @Override protected void onStop() { super.onStop(); getSystemService(ConnectivityManager.class).unregisterNetworkCallback(network); left = SystemClock.elapsedRealtime(); ui.removeCallbacks(watchdog); }
     @Override protected void onDestroy() { ui.removeCallbacksAndMessages(null); if (web != null) web.destroy(); web = null; super.onDestroy(); }
     @Override public void onBackPressed() {
         web.evaluateJavascript("!!(window.retour&&retour())", r -> { if (!"true".equals(r)) moveTaskToBack(true); });

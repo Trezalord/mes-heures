@@ -72,7 +72,7 @@ class Updates {
     }
 
     /** A appeler hors du fil principal. */
-    void check() {
+    boolean check() {
         try {
             JSONObject j = new JSONObject(new String(get("version.json", 100_000), "UTF-8"));
             apkReady = j.getInt("native") > BuildConfig.NATIVE;
@@ -90,7 +90,9 @@ class Updates {
                 }
                 Log.i("MesHeures", "page " + web + " prete");
             }
-        } catch (Exception e) { Log.i("MesHeures", "pas de mise a jour : " + e); }
+            Log.i("MesHeures", "verification faite");
+            return true;
+        } catch (Exception e) { Log.i("MesHeures", "pas de mise a jour : " + e); return false; }
     }
 
     /** Telecharge l'APK, puis ouvre la confirmation d'Android. Android refuse un APK signe avec une autre cle. */

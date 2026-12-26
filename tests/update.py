@@ -22,6 +22,9 @@ def tap(text):
                 sh("shell", "input", "tap", str((a + c) // 2), str((b + d) // 2)); time.sleep(2); return
         time.sleep(2)
     raise SystemExit("introuvable : " + text)
+for _ in range(60):
+    if "1 received" in sh("shell", "ping", "-c", "1", "-W", "2", "github.com") or "1 packets transmitted" in sh("shell", "ping", "-c", "1", "github.com"): break
+    time.sleep(2)
 print(sh("install", "-r", "ancien.apk"))
 start(); wait("ok page " + old, 60)
 tap("J'arrive"); assert "Au travail depuis" in screen()
