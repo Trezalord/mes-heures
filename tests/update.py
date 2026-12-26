@@ -13,7 +13,12 @@ def wait(text, secs):
 def start():
     sh("logcat", "-c"); print(sh("shell", "am", "start", "-W", "-n", P + "/.MainActivity"))
 def screen():
-    sh("shell", "uiautomator", "dump", "/sdcard/u.xml"); return sh("shell", "cat", "/sdcard/u.xml")
+    sh("shell", "uiautomator", "dump", "/sdcard/u.xml"); x = sh("shell", "cat", "/sdcard/u.xml")
+    if "isn't responding" in x and "Mes heures isn't" not in x:
+        # message du telephone virtuel lui-meme : on le ferme en rouvrant l'appli
+        sh("shell", "am", "force-stop", "com.google.android.apps.nexuslauncher"); time.sleep(3)
+        sh("shell", "am", "start", "-W", "-n", P + "/.MainActivity"); time.sleep(3)
+    return x
 def expect(text, secs=40):
     end = time.time() + secs
     while time.time() < end:
