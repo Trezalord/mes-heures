@@ -14,6 +14,13 @@ def start():
     sh("logcat", "-c"); print(sh("shell", "am", "start", "-W", "-n", P + "/.MainActivity"))
 def screen():
     sh("shell", "uiautomator", "dump", "/sdcard/u.xml"); return sh("shell", "cat", "/sdcard/u.xml")
+def expect(text, secs=40):
+    end = time.time() + secs
+    while time.time() < end:
+        x = screen()
+        if text in x: return True
+        time.sleep(1)
+    print(x[:2500]); return False
 def tap(text):
     for _ in range(30):
         for n in re.findall(r"<node [^>]*>", screen()):
@@ -27,19 +34,19 @@ for _ in range(60):
     time.sleep(2)
 print(sh("install", "-r", "ancien.apk"))
 start(); wait("ok page " + old, 60)
-tap("J'arrive"); assert "Au travail depuis" in screen()
+tap("J'arrive"); assert expect("Au travail depuis")
 wait(f"page {new} prete", 90)
 sh("shell", "am", "force-stop", P)
 start(); wait("ok page " + new, 60); time.sleep(3)
-assert "Au travail depuis" in screen(), screen()[:3000]
+assert expect("Au travail depuis")
 # meme cle : le nouvel APK s'installe par-dessus et garde les heures
 out = sh("install", "-r", "nouveau.apk"); print(out); assert "Success" in out
 start(); wait("ok page " + new, 60); time.sleep(3)
-if "Au travail depuis" not in screen():
+if not expect("Au travail depuis", 15):
     # Android ferme l'appli remplacee, parfois juste apres notre ouverture : a distinguer d'un plantage
     print("\n".join(l for l in sh("logcat", "-d", "-b", "all").splitlines() if P in l and re.search("kill|Kill|died|Force|crash|FATAL|am_|wm_", l))[-6000:])
     print("Appli fermee pendant l'installation, on la rouvre.")
     time.sleep(5); start(); wait("ok page " + new, 60); time.sleep(8)
 crash = sh("logcat", "-d", "-b", "crash"); assert P not in crash, crash
-assert "Au travail depuis" in screen(), screen()[:3000]
+assert expect("Au travail depuis")
 print("Mise a jour reussie, heures conservees.")

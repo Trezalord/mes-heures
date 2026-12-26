@@ -2,7 +2,7 @@ name: Fabriquer l'appli
 on:
   push:
     branches: [main]
-    paths-ignore: ['**.md']
+    paths-ignore: ['**.md', tests/update.py, .github/workflows/maj.yml]
   workflow_dispatch:
 permissions:
   contents: write
